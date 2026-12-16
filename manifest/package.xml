@@ -41,6 +41,10 @@
         <name>ApprovalProcess</name>
     </types>
     <types>
+        <members>Order__c</members>
+        <name>Workflow</name>
+    </types>
+    <types>
         <members>Order_Entry</members>
         <members>Order_Approver</members>
         <members>Warehouse_Order_Read</members>
