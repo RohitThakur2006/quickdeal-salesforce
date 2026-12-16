@@ -103,3 +103,15 @@ Every significant architectural, sequencing, tool, and implementation decision i
 - **Context**: Independent user-impersonation verification (`82cecf7c`) caught a defect: **Meera SalesRep** could edit `Order__c.Discount_Percent__c` despite `Order_Entry` granting Read-Only FLS on that field. In Salesforce, once a Permission Set grants Object `Edit` on `Order__c`, Profile FLS `Edit` on a field is unioned with Permission Set FLS — and cloning `Standard Platform User` to `Minimum Access - QuickDeal Platform` preserved Profile FLS `Edit` on `Discount_Percent__c`.
 - **Decision**: Strip field-level Read/Edit permissions on `Order__c` (especially unchecking `Edit` on `Discount_Percent__c`), `Order_Item__c`, and `Product__c` from `Minimum Access - QuickDeal Platform`, confirm `Order_Entry` has `Discount_Percent__c` Read-only, and re-verify `Meera` via login impersonation.
 - **Rationale**: Ensures `Minimum Access - QuickDeal Platform` truly acts as a minimum-access baseline profile (`A4`) so Permission Sets (`Order_Entry` vs `Order_Approver`) exclusively control field editability.
+
+
+## DEC-012: Target Deployment Sanitization & Scoped `Admin` Profile FLS (`A12`)
+- **Timestamp**: 2026-12-16 20:25 IST
+- **Context**: Retrieving full `A1`–`A11` metadata into `force-app/main/default/` and deploying to `QuickDeal Target` (`00Dd200000vSF05EAG`) surfaced three portability constraints:
+  1. `Order__c.High_Value_Order_Approval` referenced `WorkflowFieldUpdate` actions (`Set_Status_Approved`, `Set_Status_Draft`), requiring `Workflow` (`Order__c`) to be included in `manifest/package.xml`.
+  2. Approval Step 1 (`karthik.quickdeal@mindful-shark-wyquju.com`), Dashboard `<owner>`/`<runningUser>`, and Report/Dashboard folder `<sharedTo>` contained primary-org usernames that do not exist in `QuickDeal Target`.
+  3. Deploying `Account.Customer_Code__c` without `Admin` profile FLS caused `OrderTriggerTest.makeData` to fail in `QuickDeal Target` (`fields being inaccessible on Sobject Account`).
+- **Decision**:
+  1. Keep `force-app/main/default/` in Git faithful to `QuickDeal Primary` (with `Order__c.workflow-meta.xml` committed).
+  2. In our `A12` target deployment staging step, substitute primary-org usernames with `rohitthakurlevel@wise-badger-wfyt8i.com` and include a stripped `Admin.profile-meta.xml` (containing ONLY QuickDeal `classAccesses`, `fieldPermissions`, `objectPermissions`, `layoutAssignments`, `recordTypeVisibilities`, and `tabVisibilities` — stripping `<userPermissions>` to avoid org-feature mismatches).
+- **Rationale**: Achieves clean zero-error `QuickDeal Target` deployment (`76/76` components) and full Apex test execution (`7/7` passing, `100%` trigger / `96%` handler / `100%` controller) while preserving clean primary-org source control.
