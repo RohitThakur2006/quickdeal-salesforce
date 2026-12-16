@@ -1,0 +1,9 @@
+.sf/
+.sfdx/
+.vscode/
+screenshots/
+*.log
+*.tmp
+csv/results/
+scratch/
+__pycache__/
