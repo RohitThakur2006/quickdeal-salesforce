@@ -2,6 +2,7 @@
 .sfdx/
 .vscode/
 screenshots/
+QuickDeal_PartA_Screenshot_Pack.pdf
 *.log
 *.tmp
 csv/results/
