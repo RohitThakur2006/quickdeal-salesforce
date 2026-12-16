@@ -1,0 +1,56 @@
+<template>
+    <lightning-card title="Order Summary" icon-name="standard:orders">
+        <template lwc:if={hasSummary}>
+            <div slot="actions">
+                <lightning-badge label={priorityLabel}></lightning-badge>
+            </div>
+        </template>
+
+        <div class="slds-p-horizontal_small slds-p-bottom_small">
+            <template lwc:if={isLoading}>
+                <div class="slds-is-relative slds-p-vertical_large">
+                    <lightning-spinner alternative-text="Loading order summary" size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:elseif={errorMessage}>
+                <div class="slds-box slds-box_x-small slds-theme_error" role="alert">
+                    <p>{errorMessage}</p>
+                </div>
+            </template>
+
+            <template lwc:elseif={hasSummary}>
+                <div class="slds-box slds-box_x-small slds-theme_shade slds-m-bottom_small">
+                    <p class="slds-text-body_small">
+                        <strong>{summary.orderName}</strong> | {priorityLabel} | Items: {summary.itemCount} | Gross <lightning-formatted-number
+                            value={summary.grossAmount}
+                            minimum-fraction-digits="2"
+                            maximum-fraction-digits="2"
+                        ></lightning-formatted-number> | Discount <lightning-formatted-number
+                            value={summary.discountPercent}
+                            maximum-fraction-digits="2"
+                        ></lightning-formatted-number>% | Net <lightning-formatted-number
+                            value={summary.netAmount}
+                            minimum-fraction-digits="2"
+                            maximum-fraction-digits="2"
+                        ></lightning-formatted-number>
+                    </p>
+                </div>
+
+                <template lwc:if={hasItems}>
+                    <lightning-datatable
+                        key-field="id"
+                        data={summary.items}
+                        columns={columns}
+                        hide-checkbox-column
+                    ></lightning-datatable>
+                </template>
+                <template lwc:else>
+                    <p class="slds-text-color_weak slds-text-body_small">
+                        No order items found for this order.
+                    </p>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>
