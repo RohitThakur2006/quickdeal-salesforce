@@ -3,6 +3,7 @@
 .vscode/
 screenshots/
 QuickDeal_PartA_Screenshot_Pack.pdf
+quickdeal-orders/
 *.log
 *.tmp
 csv/results/
