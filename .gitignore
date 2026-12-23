@@ -2,6 +2,8 @@
 .sfdx/
 .vscode/
 QuickDeal_PartA_Screenshot_Pack.pdf
+QuickDeal_Submission/
+QuickDeal_Submission.zip
 quickdeal-orders/
 *.log
 *.tmp
