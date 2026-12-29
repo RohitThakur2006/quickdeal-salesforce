@@ -35,7 +35,12 @@
         <members>Order_Submitted_Follow_up</members>
         <members>Cancel_Order</members>
         <members>Order_Item_Set_Unique_Key</members>
+        <members>Order_Reset_Approval_On_Draft</members>
         <name>Flow</name>
+    </types>
+    <types>
+        <members>unfiled$public/High_Value_Order_Approval_Alert</members>
+        <name>EmailTemplate</name>
     </types>
     <types>
         <members>Order__c.High_Value_Order_Approval</members>
@@ -104,5 +109,5 @@
         <members>QuickDeal_Dashboards/XhQoqzrpGVDtfRSVOMThyVxUpkEWtx</members>
         <name>Dashboard</name>
     </types>
-    <version>62.0</version>
+    <version>68.0</version>
 </Package>

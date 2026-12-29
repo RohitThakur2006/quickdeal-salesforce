@@ -567,6 +567,68 @@ private class OrderTriggerTest {
         Assert.isFalse(dupItemRes.isSuccess(), 'Duplicate product on same order must be blocked by unique Order_Product_Key__c');
     }
 
+    @isTest
+    static void terminalStatusAndApprovalResetGuards() {
+        Account acc = getTestAccount();
+        Map<String, Product__c> productsByCode = getProductsByCode();
+        Product__c laptop = productsByCode.get(PROD_LAPTOP_CODE);
+
+        Order__c shippedOrd = new Order__c(
+            Order_Ref__c = 'TEST-TERM-SHIP',
+            Account__c = acc.Id,
+            Order_Date__c = Date.today(),
+            Status__c = 'Draft',
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
+        );
+        Order__c approvedOrd = new Order__c(
+            Order_Ref__c = 'TEST-RESET-APP',
+            Account__c = acc.Id,
+            Order_Date__c = Date.today(),
+            Status__c = 'Approved',
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
+        );
+        insert new List<Order__c>{ shippedOrd, approvedOrd };
+        insert new List<Order_Item__c>{
+            new Order_Item__c(Order__c = shippedOrd.Id, Product__c = laptop.Id, Quantity__c = 1, Unit_Price__c = 65000),
+            new Order_Item__c(Order__c = approvedOrd.Id, Product__c = laptop.Id, Quantity__c = 2, Unit_Price__c = 65000)
+        };
+        shippedOrd.Status__c = 'Shipped';
+        update shippedOrd;
+
+        Test.startTest();
+        // 1. Shipped -> Draft must be blocked (prevents double stock deduction)
+        shippedOrd.Status__c = 'Draft';
+        Database.SaveResult shipToDraft = Database.update(shippedOrd, false);
+
+        // 2. Shipped -> Cancelled must be blocked
+        shippedOrd.Status__c = 'Cancelled';
+        shippedOrd.Cancel_Reason__c = 'Attempt after ship';
+        Database.SaveResult shipToCancel = Database.update(shippedOrd, false);
+
+        // 3. Approved -> Draft must reset Approval_Completed__c to false, blocking re-approval/shipping
+        approvedOrd.Status__c = 'Draft';
+        update approvedOrd;
+        Order__c reloaded = [SELECT Id, Status__c, Approval_Completed__c FROM Order__c WHERE Id = :approvedOrd.Id];
+        reloaded.Status__c = 'Approved';
+        Database.SaveResult reApprove = Database.update(reloaded, false);
+        Test.stopTest();
+
+        Assert.isFalse(shipToDraft.isSuccess(), 'Shipped -> Draft must be blocked');
+        Assert.isTrue(
+            shipToDraft.getErrors()[0].getMessage().contains('cannot change status'),
+            'Expected terminal status error for Shipped -> Draft'
+        );
+        Assert.isFalse(shipToCancel.isSuccess(), 'Shipped -> Cancelled must be blocked');
+        Assert.isTrue(
+            shipToCancel.getErrors()[0].getMessage().contains('cannot change status'),
+            'Expected terminal status error for Shipped -> Cancelled'
+        );
+        Assert.isFalse(reloaded.Approval_Completed__c, 'Approved -> Draft must clear Approval_Completed__c');
+        Assert.isFalse(reApprove.isSuccess(), 'High-value order returning from Draft must require fresh approval');
+    }
+
     private static Account getTestAccount() {
         return [SELECT Id FROM Account WHERE Customer_Code__c = :ACC_CODE LIMIT 1];
     }

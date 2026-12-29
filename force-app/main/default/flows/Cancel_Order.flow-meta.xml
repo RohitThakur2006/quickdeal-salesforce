@@ -11,6 +11,21 @@
         </defaultConnector>
         <defaultConnectorLabel>Can Cancel</defaultConnectorLabel>
         <rules>
+            <name>Bulk_Order_Cannot_Cancel</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Order.RecordType.DeveloperName</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Bulk_Order</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Bulk_Cannot_Cancel_Screen</targetReference>
+            </connector>
+            <label>Bulk Order</label>
+        </rules>
+        <rules>
             <name>Cannot_Cancel_Status</name>
             <conditionLogic>or</conditionLogic>
             <conditions>
@@ -109,6 +124,22 @@
         </inputAssignments>
         <object>Order__c</object>
     </recordUpdates>
+    <screens>
+        <name>Bulk_Cannot_Cancel_Screen</name>
+        <label>Bulk Order Cannot Be Cancelled</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Bulk_Cannot_Cancel_Message</name>
+            <fieldText>&lt;p&gt;Order {!Get_Order.Name} is a &lt;b&gt;Bulk Order&lt;/b&gt; and does not support cancellation.&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
     <screens>
         <name>Cancel_Error_Screen</name>
         <label>Cancel Order Error</label>

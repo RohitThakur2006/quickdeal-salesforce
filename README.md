@@ -3,7 +3,7 @@
 This repository contains **QuickDeal**, a two-part mini project implementing identical business rules (**R1–R8**) and shared sample data (`C001`–`C004`, `P001`–`P006`, Orders `1001`–`1006`, non-cancelled net total **`₹4,03,550.00`**) across:
 
 - **Part A — Salesforce (`quickdeal-salesforce`):** Root SFDX project (`force-app/main/default/`, `manifest/package.xml`, `csv/`, `screenshots/`, `QuickDeal_PartA_Screenshot_Pack_Final.pdf`).
-- **Part B — Database & Programming (`quickdeal-orders/`):** Standalone Python + SQLite CLI application, SQL queries, automated `unittest` suite, docs, and Git repository. See [quickdeal-orders/README.md](./quickdeal-orders/README.md).
+- **Part B — Database & Programming (`quickdeal-orders/`):** Standalone Python + SQLite CLI application, SQL queries, automated `unittest` suite, docs, and Git repository. See [github.com/RohitThakur2006/quickdeal-orders](https://github.com/RohitThakur2006/quickdeal-orders).
 
 ---
 
@@ -13,8 +13,8 @@ This repository contains **QuickDeal**, a two-part mini project implementing ide
 
 | Role | Friendly Name | Org ID | API Version | Locale / Currency |
 | --- | --- | --- | --- | --- |
-| **Source / Primary Org** | `QuickDeal Primary` | `00DdL00001BDyxBUAT` (`00DdL00001BDyxB`) | `62.0` | `English (India) - INR` (`Asia/Kolkata`) |
-| **Target Deploy Org (A12)** | `QuickDeal Target` | `00Dd200000vSF05EAG` (`00Dd200000vSF05`) | `62.0` | `English (India) - INR` |
+| **Source / Primary Org** | `QuickDeal Primary` | `00DdL00001BDyxBUAT` (`00DdL00001BDyxB`) | `68.0` | `English (India) - INR` (`Asia/Kolkata`) |
+| **Target Deploy Org (A12)** | `QuickDeal Target` | `00Dd200000vSF05EAG` (`00Dd200000vSF05`) | `68.0` | `English (India) - INR` |
 
 ---
 
@@ -30,9 +30,9 @@ This repository contains **QuickDeal**, a two-part mini project implementing ide
 | `reports/`, `dashboards/` | `QuickDealReports` (5 reports) & `QuickDeal_Dashboards/XhQoqzrpGVDtfRSVOMThyVxUpkEWtx` (`QuickDeal Sales Overview`) |
 
 Additional root artefacts:
-- `sfdx-project.json` — SFDX configuration (`sourceApiVersion`: `62.0`)
-- `manifest/package.xml` — Full scoped metadata manifest for A1–A11
-- `csv/` — Shared sample data CSVs and Data Loader results (`csv/results/`)
+- `sfdx-project.json` — SFDX configuration (`sourceApiVersion`: `68.0`)
+- `manifest/package.xml` — Full scoped metadata manifest for A1–A11 (`68.0`)
+- `csv/` — Shared sample data CSVs and Data Loader results (`csv/results/` for `Orders` and `OrderItems`; `Accounts` and `Products` were loaded via Data Import Wizard, which records job counts in Setup → Bulk Data Load Jobs without generating local CSV result files)
 - `screenshots/` — Individual PNG captures for A1–A12
 - [QuickDeal_PartA_Screenshot_Pack_Final.pdf](./QuickDeal_PartA_Screenshot_Pack_Final.pdf) — Captioned screenshot pack (all A1–A12 real live evidence screenshots)
 - [PartA_Submission_Notes.md](./PartA_Submission_Notes.md) — A1 cascade/lookup note, A6 migration note, A9 GraphQL comment, A12 tool comparison, honest ADLC log (`Antigravity` + `DeepSeek` disclosed), and deploy output
@@ -64,24 +64,30 @@ sf org login web --alias quickdeal-target
 
 ### Deploy Metadata to Target Org
 
+> **Important org-specific notes:** Metadata files (`Approved_Orders_to_Warehouse` sharing rule and `High_Value_Order_Approval` approval step) reference the Primary org's usernames. Before deploying to a different target org, copy `force-app/` to a staging folder, replace those usernames with the Target org's equivalent user(s), and run the deploy from the staged copy. After deploying, grant `System Administrator` `Read+Edit` FLS on `Order__c.Approval_Completed__c` and `Order_Item__c.Order_Product_Key__c` (since deploying without full Profile XML does not auto-grant Admin FLS on newly added custom fields).
+
 ```powershell
+# 1. Stage & replace org-specific usernames if deploying to a different org
+# 2. Deploy metadata
 sf project deploy start `
   --manifest manifest/package.xml `
   --target-org quickdeal-target `
   --test-level RunSpecifiedTests `
   --tests OrderTriggerTest
+# 3. Post-deploy: grant System Administrator Read+Edit FLS on Approval_Completed__c & Order_Product_Key__c
 ```
 
 ### Verified Deployment Outputs (`A8` & `A12`)
 
-- **Primary Org Deploy ID:** `0AfdL00000jqncESAQ` (`Succeeded` — `49/49` deployed, `0` errors)
-  - **`OrderTriggerTest`:** **`8/8` real `@isTest` methods passed**, `0` failures (`4,681 ms`)
-- **Target Org Deploy ID (Latest):** `0Afd200000XbS8nCAF` (`Succeeded` — `49/49` deployed, `0` errors; initial full baseline `0Afd200000X1ZK5CAN` `76/76`, `7/7`)
-  - **`OrderTriggerTest`:** **`8/8` real `@isTest` methods passed**, `0` failures (`5,095 ms`)
+- **Primary Org Deploy ID:** `0AfdL00000jr2RaSAI` (`Succeeded` — `54/54` deployed, `0` errors)
+  - **`OrderTriggerTest`:** **`9/9` real `@isTest` methods passed**, `0` failures
+- **Target Org Deploy ID (Latest):** `0Afd200000XbjkkCAB` (`Succeeded` — `54/54` deployed, `0` errors; earlier `0Afd200000XbS8nCAF` `49/49`, `8/8`; baseline `0Afd200000X1ZK5CAN` `76/76`, `7/7`)
+  - **`OrderTriggerTest`:** **`9/9` real `@isTest` methods passed**, `0` failures
 - **Code Coverage (Both Orgs):**
   - `OrderTrigger`: **`100%`** (`2/2`)
-  - `OrderTriggerHandler`: **`96%`** (`67/70`)
-  - `OrderSummaryController`: **`100%`** (`44/44`)
+  - `OrderTriggerHandler`: **`95%`** (`67/70`)
+  - `OrderSummaryController`: **`100%`** (`44/44`) — **`97%` overall**
+- **Active Automation & Guards (Both Orgs):** `5` Flows (`Order_Item_Set_Unique_Key`, `Order_Reset_Approval_On_Draft`, `Order_Submitted_Follow_up` with fault path, `Cancel_Order` with Bulk/terminal guards, `Create_Follow_up_Task`), `6` `Order__c` Validation Rules (incl. `Restrict_Terminal_Status_Changes`, `High_Value_Requires_Approval`), and `High_Value_Order_Approval_Alert` Email Template.
 - **Post-Deploy Step:** Granted `System Administrator` `Read+Edit` FLS on `Order__c.Approval_Completed__c` and `Order_Item__c.Order_Product_Key__c` in both orgs; `Order_Item_Set_Unique_Key` Flow confirmed `Active`; backfilled `11` seed `Order_Item__c` keys & `Approval_Completed__c = true` on `ORD-1001`/`ORD-1003` in Primary.
 - **Historical Patch:** Granted `OrderSummaryController` Apex class access on `Order_Entry` and `Warehouse_Order_Read` across both orgs (`0` errors).
 - **Org-Specific Note:** Share/assignment/approval usernames in org metadata are replaced via a staged copy before deploying to `QuickDeal Target` (no passwords or tokens stored in Git).
@@ -100,4 +106,4 @@ sf apex run test `
 
 ## Part B — Python & SQLite (`quickdeal-orders/`)
 
-Refer to [quickdeal-orders/README.md](./quickdeal-orders/README.md) for setup, password hashing details, SQL queries (`Q1`–`Q8`), `unittest` commands, `report.json`, and Git branch workflow (`feature/discount-policy` → `main`).
+Refer to [https://github.com/RohitThakur2006/quickdeal-orders](https://github.com/RohitThakur2006/quickdeal-orders) for setup, password hashing details, SQL queries (`Q1`–`Q8`), `unittest` commands (`30/30` passing), `report.json`, and Git branch workflow (`feature/discount-policy` → `main`).

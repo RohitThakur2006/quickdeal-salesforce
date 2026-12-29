@@ -1,0 +1,7 @@
+﻿"ID","Order_Ref__c","Account__r:Customer_Code__c","Order_Date__c","Status__c","Discount_Percent__c","Cancel_Reason__c","STATUS"
+"a00dL00004AJmsLQAT","ORD-1001","C001","2026-11-03","Shipped","5","","Item Created"
+"a00dL00004AJmsMQAT","ORD-1002","C002","2026-11-05","Submitted","0","","Item Created"
+"a00dL00004AJmsNQAT","ORD-1003","C003","2026-11-10","Shipped","10","","Item Created"
+"a00dL00004AJmsOQAT","ORD-1004","C001","2026-11-12","Cancelled","0","Customer postponed purchase","Item Created"
+"a00dL00004AJmsPQAT","ORD-1005","C004","2026-11-15","Submitted","5","","Item Created"
+"a00dL00004AJmsQQAT","ORD-1006","C002","2026-11-18","Shipped","15","","Item Created"

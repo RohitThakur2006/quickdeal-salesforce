@@ -26,6 +26,7 @@
         <label>Sales Manager Approval</label>
         <name>Sales_Manager_Approval</name>
     </approvalStep>
+    <emailTemplate>unfiled$public/High_Value_Order_Approval_Alert</emailTemplate>
     <enableMobileDeviceAccess>false</enableMobileDeviceAccess>
     <entryCriteria>
         <criteriaItems>
@@ -51,6 +52,10 @@
     </finalApprovalActions>
     <finalApprovalRecordLock>false</finalApprovalRecordLock>
     <finalRejectionActions>
+        <action>
+            <name>Reset_Approval_Completed</name>
+            <type>FieldUpdate</type>
+        </action>
         <action>
             <name>Set_Status_Draft</name>
             <type>FieldUpdate</type>

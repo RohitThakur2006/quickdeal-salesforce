@@ -1,0 +1,8 @@
+High Value Order Approval Required
+
+Order {!Order__c.Name} (Account: {!Order__c.Account__c}) requires your approval.
+Net Amount: {!Order__c.Net_Amount__c}
+Discount %: {!Order__c.Discount_Percent__c}
+Status: {!Order__c.Status__c}
+
+Please review and approve or reject this order in Salesforce.

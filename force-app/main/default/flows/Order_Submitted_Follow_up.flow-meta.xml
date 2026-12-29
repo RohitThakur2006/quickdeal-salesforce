@@ -7,6 +7,9 @@
         <locationY>0</locationY>
         <actionName>submit</actionName>
         <actionType>submit</actionType>
+        <faultConnector>
+            <targetReference>Create_Approval_Warning_Task</targetReference>
+        </faultConnector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>objectId</name>
@@ -58,6 +61,11 @@
     </decisions>
     <environments>Default</environments>
     <formulas>
+        <name>ApprovalWarningSubject</name>
+        <dataType>String</dataType>
+        <expression>&quot;Manual approval submit needed: &quot; &amp; {!$Record.Name}</expression>
+    </formulas>
+    <formulas>
         <name>HighValueSubject</name>
         <dataType>String</dataType>
         <expression>&quot;Review high-value order &quot; &amp; {!$Record.Name}</expression>
@@ -108,6 +116,37 @@
         <triggerType>RecordAfterSave</triggerType>
     </start>
     <status>Active</status>
+    <subflows>
+        <name>Create_Approval_Warning_Task</name>
+        <label>Create Approval Warning Task</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <flowName>Create_Follow_up_Task</flowName>
+        <inputAssignments>
+            <name>DueDays</name>
+            <value>
+                <numberValue>1.0</numberValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <name>OrderId</name>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <name>Priority</name>
+            <value>
+                <stringValue>High</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <name>Subject</name>
+            <value>
+                <elementReference>ApprovalWarningSubject</elementReference>
+            </value>
+        </inputAssignments>
+    </subflows>
     <subflows>
         <name>Create_High_Value_Task</name>
         <label>Create High Value Task</label>

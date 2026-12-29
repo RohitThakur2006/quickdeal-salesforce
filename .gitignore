@@ -2,11 +2,11 @@
 .sfdx/
 .vscode/
 QuickDeal_PartA_Screenshot_Pack.pdf
+QuickDeal_Mini_Project_Assessment.pdf
 QuickDeal_Submission/
 QuickDeal_Submission.zip
 quickdeal-orders/
 *.log
 *.tmp
-csv/results/
 scratch/
 __pycache__/
