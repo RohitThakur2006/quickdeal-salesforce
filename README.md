@@ -24,7 +24,7 @@ This repository contains **QuickDeal**, a two-part mini project implementing ide
 | --- | --- |
 | `objects/` | `Account.Customer_Code__c`, `Product__c`, `Order__c` (auto-number `ORD-{0000}`, formulas, roll-ups, validation rules, record types, compact layout), `Order_Item__c` (junction, `OI-{0000}`, formula, validation) |
 | `layouts/`, `flexipages/`, `tabs/`, `quickActions/` | `Order - Standard Layout`, `Order - Bulk Layout`, `Order_Record_Page` (Dynamic Forms + `orderSummary` sidebar), `Cancel_Order_Action` |
-| `flows/`, `approvalProcesses/`, `workflows/` | `Create_Follow_up_Task`, `Order_Submitted_Follow_up`, `Cancel_Order` (with status guard & fault screen), `Order_Item_Set_Unique_Key` (before-save duplicate guard), `High_Value_Order_Approval` (unlocked final approval + `Set_Approval_Completed`), `Order__c` field updates |
+| `flows/`, `approvalProcesses/`, `workflows/` | `Create_Follow_up_Task`, `Order_Submitted_Follow_up`, `Cancel_Order` (with Bulk/terminal guards & fault screen), `Order_Item_Set_Unique_Key` (before-save duplicate guard), `Order_Reset_Approval_On_Draft` (resets approval on `Draft`/discount/total changes), `High_Value_Order_Approval` (unlocked final approval + `Set_Approval_Completed`), `Order__c` field updates |
 | `permissionsets/`, `permissionsetgroups/`, `mutingpermissionsets/`, `roles/`, `groups/`, `sharingRules/` | `Order_Entry`, `Order_Approver`, `Warehouse_Order_Read`, `Sales_Team`, `Sales_Manager_Access`, `Sales_Team_Muted`, `Sales_Manager_Muted`, Role Hierarchy, `Warehouse_Team`, `Approved_Orders_to_Warehouse` |
 | `classes/`, `triggers/`, `lwc/` | `InsufficientStockException`, `OrderTriggerHandler`, `OrderTrigger`, `OrderTriggerTest`, `OrderSummaryController`, `orderSummary` LWC |
 | `reports/`, `dashboards/` | `QuickDealReports` (5 reports) & `QuickDeal_Dashboards/XhQoqzrpGVDtfRSVOMThyVxUpkEWtx` (`QuickDeal Sales Overview`) |
@@ -36,7 +36,7 @@ Additional root artefacts:
 - `screenshots/` — Individual PNG captures for A1–A12
 - [QuickDeal_PartA_Screenshot_Pack_Final.pdf](./QuickDeal_PartA_Screenshot_Pack_Final.pdf) — Captioned screenshot pack (all A1–A12 real live evidence screenshots)
 - [PartA_Submission_Notes.md](./PartA_Submission_Notes.md) — A1 cascade/lookup note, A6 migration note, A9 GraphQL comment, A12 tool comparison, honest ADLC log (`Antigravity` + `DeepSeek` disclosed), and deploy output
-- [decision.md](./decision.md) & [activity_log.md](./activity_log.md) — Architectural decision log (`DEC-001`–`DEC-012`) and chronological execution log
+- [decision.md](./decision.md) & [activity_log.md](./activity_log.md) — Architectural decision log (`DEC-001`–`DEC-013`) and chronological execution log
 
 ---
 
