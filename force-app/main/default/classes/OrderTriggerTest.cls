@@ -77,6 +77,8 @@ private class OrderTriggerTest {
             WHERE Order_Ref__c = 'TEST-SAMPLE-001'
             LIMIT 1
         ];
+        sampleOrder.Status__c = 'Submitted';
+        update sampleOrder;
 
         Test.startTest();
         sampleOrder.Status__c = 'Shipped';
@@ -133,6 +135,8 @@ private class OrderTriggerTest {
                 Unit_Price__c = 65000
             )
         };
+        ord.Status__c = 'Approved';
+        update ord;
 
         Test.startTest();
         ord.Status__c = 'Shipped';
@@ -197,6 +201,11 @@ private class OrderTriggerTest {
             ));
         }
         insert bulkItems;
+
+        for (Order__c ord : bulkOrders) {
+            ord.Status__c = 'Approved';
+        }
+        update bulkOrders;
 
         for (Order__c ord : bulkOrders) {
             ord.Status__c = 'Shipped';
@@ -341,6 +350,10 @@ private class OrderTriggerTest {
             )
         };
 
+        ordA.Status__c = 'Approved';
+        ordB.Status__c = 'Approved';
+        update new List<Order__c>{ ordA, ordB };
+
         ordA.Status__c = 'Shipped';
         ordB.Status__c = 'Shipped';
 
@@ -368,7 +381,7 @@ private class OrderTriggerTest {
             WHERE Id IN :new Set<Id>{ ordA.Id, ordB.Id }
         ]);
         Assert.areEqual('Shipped', afterOrders.get(ordA.Id).Status__c, 'ORD-A should remain Shipped');
-        Assert.areEqual('Draft', afterOrders.get(ordB.Id).Status__c, 'ORD-B should remain Draft');
+        Assert.areEqual('Approved', afterOrders.get(ordB.Id).Status__c, 'ORD-B should remain Approved');
     }
 
     @isTest
@@ -446,6 +459,11 @@ private class OrderTriggerTest {
             Quantity__c = 1,
             Unit_Price__c = 250
         );
+
+        emptyOrder.Status__c = 'Submitted';
+        sampleOrder.Status__c = 'Approved';
+        zeroStockOrder.Status__c = 'Approved';
+        update new List<Order__c>{ emptyOrder, sampleOrder, zeroStockOrder };
 
         Test.startTest();
         emptyOrder.Status__c = 'Shipped';
@@ -558,10 +576,17 @@ private class OrderTriggerTest {
         );
 
         Assert.isFalse(hvShipRes.isSuccess(), 'Manual Shipped transition on unapproved High Value order must fail');
+        String hvShipErrors = '';
+        for (Database.Error err : hvShipRes.getErrors()) {
+            hvShipErrors += err.getMessage() + ' | ';
+        }
         Assert.isTrue(
-            !hvShipRes.getErrors().isEmpty() &&
-            hvShipRes.getErrors()[0].getMessage().contains('must complete approval'),
-            'Expected High_Value_Requires_Approval message on Shipped'
+            hvShipErrors.contains('must complete approval'),
+            'Expected High_Value_Requires_Approval message on Shipped, got: ' + hvShipErrors
+        );
+        Assert.isTrue(
+            hvShipErrors.contains('Draft orders must be Submitted or Approved before shipping.'),
+            'Expected Cannot_Ship_Draft_Order message on Draft -> Shipped, got: ' + hvShipErrors
         );
 
         Assert.isFalse(dupItemRes.isSuccess(), 'Duplicate product on same order must be blocked by unique Order_Product_Key__c');
@@ -585,15 +610,51 @@ private class OrderTriggerTest {
             Order_Ref__c = 'TEST-RESET-APP',
             Account__c = acc.Id,
             Order_Date__c = Date.today(),
-            Status__c = 'Approved',
+            Status__c = 'Draft',
             Discount_Percent__c = 0,
             Approval_Completed__c = true
         );
-        insert new List<Order__c>{ shippedOrd, approvedOrd };
+        Order__c approvedItemOrd = new Order__c(
+            Order_Ref__c = 'TEST-RESET-ITEM',
+            Account__c = acc.Id,
+            Order_Date__c = Date.today(),
+            Status__c = 'Draft',
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
+        );
+        Order__c approvedDiscOrd = new Order__c(
+            Order_Ref__c = 'TEST-RESET-DISC',
+            Account__c = acc.Id,
+            Order_Date__c = Date.today(),
+            Status__c = 'Draft',
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
+        );
+        Order__c smallApprovedOrd = new Order__c(
+            Order_Ref__c = 'TEST-RESET-GROW',
+            Account__c = acc.Id,
+            Order_Date__c = Date.today(),
+            Status__c = 'Draft',
+            Discount_Percent__c = 0
+        );
+        insert new List<Order__c>{ shippedOrd, approvedOrd, approvedItemOrd, approvedDiscOrd, smallApprovedOrd };
+
+        Product__c mouse = productsByCode.get(PROD_MOUSE_CODE);
         insert new List<Order_Item__c>{
             new Order_Item__c(Order__c = shippedOrd.Id, Product__c = laptop.Id, Quantity__c = 1, Unit_Price__c = 65000),
-            new Order_Item__c(Order__c = approvedOrd.Id, Product__c = laptop.Id, Quantity__c = 2, Unit_Price__c = 65000)
+            new Order_Item__c(Order__c = approvedOrd.Id, Product__c = laptop.Id, Quantity__c = 2, Unit_Price__c = 65000),
+            new Order_Item__c(Order__c = approvedItemOrd.Id, Product__c = laptop.Id, Quantity__c = 2, Unit_Price__c = 65000),
+            new Order_Item__c(Order__c = approvedDiscOrd.Id, Product__c = laptop.Id, Quantity__c = 2, Unit_Price__c = 65000),
+            new Order_Item__c(Order__c = smallApprovedOrd.Id, Product__c = laptop.Id, Quantity__c = 1, Unit_Price__c = 65000)
         };
+
+        shippedOrd.Status__c = 'Approved';
+        approvedOrd.Status__c = 'Approved';
+        approvedItemOrd.Status__c = 'Approved';
+        approvedDiscOrd.Status__c = 'Approved';
+        smallApprovedOrd.Status__c = 'Approved';
+        update new List<Order__c>{ shippedOrd, approvedOrd, approvedItemOrd, approvedDiscOrd, smallApprovedOrd };
+
         shippedOrd.Status__c = 'Shipped';
         update shippedOrd;
 
@@ -613,6 +674,19 @@ private class OrderTriggerTest {
         Order__c reloaded = [SELECT Id, Status__c, Approval_Completed__c FROM Order__c WHERE Id = :approvedOrd.Id];
         reloaded.Status__c = 'Approved';
         Database.SaveResult reApprove = Database.update(reloaded, false);
+
+        // 4. Adding an item to an already Approved High Value order resets Status to Draft & Approval_Completed to false
+        insert new Order_Item__c(Order__c = approvedItemOrd.Id, Product__c = mouse.Id, Quantity__c = 1, Unit_Price__c = 800);
+        Order__c reloadedItemOrd = [SELECT Id, Status__c, Approval_Completed__c FROM Order__c WHERE Id = :approvedItemOrd.Id];
+
+        // 5. Changing Discount_Percent__c on an already Approved order resets Status to Draft & Approval_Completed to false
+        approvedDiscOrd.Discount_Percent__c = 5;
+        update approvedDiscOrd;
+        Order__c reloadedDiscOrd = [SELECT Id, Status__c, Approval_Completed__c FROM Order__c WHERE Id = :approvedDiscOrd.Id];
+
+        // 6. Growing a small Approved order (65k) past 100k resets Status to Draft & Approval_Completed to false
+        insert new Order_Item__c(Order__c = smallApprovedOrd.Id, Product__c = mouse.Id, Quantity__c = 50, Unit_Price__c = 800);
+        Order__c reloadedSmallOrd = [SELECT Id, Status__c, Approval_Completed__c, Net_Amount__c FROM Order__c WHERE Id = :smallApprovedOrd.Id];
         Test.stopTest();
 
         Assert.isFalse(shipToDraft.isSuccess(), 'Shipped -> Draft must be blocked');
@@ -627,6 +701,16 @@ private class OrderTriggerTest {
         );
         Assert.isFalse(reloaded.Approval_Completed__c, 'Approved -> Draft must clear Approval_Completed__c');
         Assert.isFalse(reApprove.isSuccess(), 'High-value order returning from Draft must require fresh approval');
+
+        Assert.areEqual('Draft', reloadedItemOrd.Status__c, 'Adding item to Approved HV order must reset Status__c to Draft');
+        Assert.isFalse(reloadedItemOrd.Approval_Completed__c, 'Adding item to Approved HV order must clear Approval_Completed__c');
+
+        Assert.areEqual('Draft', reloadedDiscOrd.Status__c, 'Changing discount on Approved order must reset Status__c to Draft');
+        Assert.isFalse(reloadedDiscOrd.Approval_Completed__c, 'Changing discount on Approved order must clear Approval_Completed__c');
+
+        Assert.isTrue(reloadedSmallOrd.Net_Amount__c >= 100000, 'Small order should now be High Value (>= 100k)');
+        Assert.areEqual('Draft', reloadedSmallOrd.Status__c, 'Growing small Approved order past 100k must reset Status__c to Draft');
+        Assert.isFalse(reloadedSmallOrd.Approval_Completed__c, 'Growing small Approved order past 100k must keep Approval_Completed__c false');
     }
 
     private static Account getTestAccount() {

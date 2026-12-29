@@ -64,7 +64,7 @@ sf org login web --alias quickdeal-target
 
 ### Deploy Metadata to Target Org
 
-> **Important org-specific notes:** Metadata files (`Approved_Orders_to_Warehouse` sharing rule and `High_Value_Order_Approval` approval step) reference the Primary org's usernames. Before deploying to a different target org, copy `force-app/` to a staging folder, replace those usernames with the Target org's equivalent user(s), and run the deploy from the staged copy. After deploying, grant `System Administrator` `Read+Edit` FLS on `Order__c.Approval_Completed__c` and `Order_Item__c.Order_Product_Key__c` (since deploying without full Profile XML does not auto-grant Admin FLS on newly added custom fields).
+> **Important org-specific notes:** The `Approved_Orders_to_Warehouse` sharing rule references the **`Warehouse_Team` public group** (not a user). Org-specific **usernames** that reference the Primary org appear in **`High_Value_Order_Approval`** (approval step), **`QuickDeal Sales Overview` dashboard** (owner & running user), and the **report & dashboard folders** (`QuickDealReports`, `QuickDeal_Dashboards`). Before deploying to a different target org, copy `force-app/` to a staging folder, replace those usernames with the Target org's equivalent user(s), and run the deploy from the staged copy. After deploying, grant `System Administrator` `Read+Edit` FLS on `Order__c.Approval_Completed__c` and `Order_Item__c.Order_Product_Key__c` (since deploying without full Profile XML does not auto-grant Admin FLS on newly added custom fields).
 
 ```powershell
 # 1. Stage & replace org-specific usernames if deploying to a different org
@@ -79,18 +79,18 @@ sf project deploy start `
 
 ### Verified Deployment Outputs (`A8` & `A12`)
 
-- **Primary Org Deploy ID:** `0AfdL00000jr2RaSAI` (`Succeeded` — `54/54` deployed, `0` errors)
+- **Primary Org Deploy ID (Latest):** `0AfdL00000jqy30SAA` (`Succeeded` — `55/55` deployed, `0` errors; earlier `0AfdL00000jr2RaSAI` `54/54`)
   - **`OrderTriggerTest`:** **`9/9` real `@isTest` methods passed**, `0` failures
-- **Target Org Deploy ID (Latest):** `0Afd200000XbjkkCAB` (`Succeeded` — `54/54` deployed, `0` errors; earlier `0Afd200000XbS8nCAF` `49/49`, `8/8`; baseline `0Afd200000X1ZK5CAN` `76/76`, `7/7`)
+- **Target Org Deploy ID (Latest):** `0Afd200000XbvCPCAZ` (`Succeeded` — `55/55` deployed, `0` errors; earlier `0Afd200000XbjkkCAB` `54/54`, `0Afd200000XbS8nCAF` `49/49`, baseline `0Afd200000X1ZK5CAN` `76/76`)
   - **`OrderTriggerTest`:** **`9/9` real `@isTest` methods passed**, `0` failures
 - **Code Coverage (Both Orgs):**
-  - `OrderTrigger`: **`100%`** (`2/2`)
-  - `OrderTriggerHandler`: **`95%`** (`67/70`)
-  - `OrderSummaryController`: **`100%`** (`44/44`) — **`97%` overall**
-- **Active Automation & Guards (Both Orgs):** `5` Flows (`Order_Item_Set_Unique_Key`, `Order_Reset_Approval_On_Draft`, `Order_Submitted_Follow_up` with fault path, `Cancel_Order` with Bulk/terminal guards, `Create_Follow_up_Task`), `6` `Order__c` Validation Rules (incl. `Restrict_Terminal_Status_Changes`, `High_Value_Requires_Approval`), and `High_Value_Order_Approval_Alert` Email Template.
+  - `OrderTrigger`: **`100%`**
+  - `OrderTriggerHandler`: **`96%`**
+  - `OrderSummaryController`: **`100%`**
+- **Active Automation & Guards (Both Orgs):** `5` Flows (`Order_Item_Set_Unique_Key`, `Order_Reset_Approval_On_Draft` resetting on `Draft` / `Discount_Percent__c` / `Total_Amount__c` changes, `Order_Submitted_Follow_up` with fault path, `Cancel_Order` with Bulk/terminal guards, `Create_Follow_up_Task`), `7` `Order__c` Validation Rules (incl. `Cannot_Ship_Draft_Order`, `Restrict_Terminal_Status_Changes`, `High_Value_Requires_Approval`), and `High_Value_Order_Approval_Alert` Email Template (with `{!ApprovalRequest.Internal_URL}`).
 - **Post-Deploy Step:** Granted `System Administrator` `Read+Edit` FLS on `Order__c.Approval_Completed__c` and `Order_Item__c.Order_Product_Key__c` in both orgs; `Order_Item_Set_Unique_Key` Flow confirmed `Active`; backfilled `11` seed `Order_Item__c` keys & `Approval_Completed__c = true` on `ORD-1001`/`ORD-1003` in Primary.
 - **Historical Patch:** Granted `OrderSummaryController` Apex class access on `Order_Entry` and `Warehouse_Order_Read` across both orgs (`0` errors).
-- **Org-Specific Note:** Share/assignment/approval usernames in org metadata are replaced via a staged copy before deploying to `QuickDeal Target` (no passwords or tokens stored in Git).
+- **Org-Specific Note:** Approval-step, dashboard (owner/running user), and folder-share usernames are replaced via a staged copy before deploying to `QuickDeal Target` (`Approved_Orders_to_Warehouse` uses the `Warehouse_Team` public group; no passwords or tokens stored in Git).
 
 ### Run Apex Tests Manually
 
@@ -106,4 +106,4 @@ sf apex run test `
 
 ## Part B — Python & SQLite (`quickdeal-orders/`)
 
-Refer to [https://github.com/RohitThakur2006/quickdeal-orders](https://github.com/RohitThakur2006/quickdeal-orders) for setup, password hashing details, SQL queries (`Q1`–`Q8`), `unittest` commands (`30/30` passing), `report.json`, and Git branch workflow (`feature/discount-policy` → `main`).
+Refer to [https://github.com/RohitThakur2006/quickdeal-orders](https://github.com/RohitThakur2006/quickdeal-orders) for setup, password hashing details, SQL queries (`Q1`–`Q8`), `unittest` commands (`31/31` passing), `report.json`, and Git branch workflow (`feature/discount-policy` → `main`).

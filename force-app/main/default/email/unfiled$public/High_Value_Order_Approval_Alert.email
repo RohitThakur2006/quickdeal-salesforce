@@ -5,4 +5,7 @@ Net Amount: {!Order__c.Net_Amount__c}
 Discount %: {!Order__c.Discount_Percent__c}
 Status: {!Order__c.Status__c}
 
+Approval Request Link: {!ApprovalRequest.Internal_URL}
+Order Record Link: {!Order__c.Link}
+
 Please review and approve or reject this order in Salesforce.

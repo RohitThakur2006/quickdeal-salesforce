@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Cannot_Ship_Draft_Order</fullName>
+    <active>true</active>
+    <description>Prevents jumping directly from Draft to Shipped, matching Part B business rule parity.</description>
+    <errorConditionFormula>AND(
+    NOT(ISNEW()),
+    ISCHANGED(Status__c),
+    ISPICKVAL(PRIORVALUE(Status__c), &quot;Draft&quot;),
+    ISPICKVAL(Status__c, &quot;Shipped&quot;)
+)</errorConditionFormula>
+    <errorDisplayField>Status__c</errorDisplayField>
+    <errorMessage>Draft orders must be Submitted or Approved before shipping.</errorMessage>
+</ValidationRule>

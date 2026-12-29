@@ -3,7 +3,7 @@
     <apiVersion>68.0</apiVersion>
     <assignments>
         <name>Clear_Approval_Completed</name>
-        <label>Clear Approval Completed</label>
+        <label>Reset Status and Approval</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
@@ -11,6 +11,13 @@
             <operator>Assign</operator>
             <value>
                 <booleanValue>false</booleanValue>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.Status__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Draft</stringValue>
             </value>
         </assignmentItems>
     </assignments>
@@ -42,7 +49,7 @@
         <connector>
             <targetReference>Clear_Approval_Completed</targetReference>
         </connector>
-        <filterFormula>AND(ISCHANGED({!$Record.Status__c}), ISPICKVAL({!$Record.Status__c}, "Draft"), {!$Record.Approval_Completed__c})</filterFormula>
+        <filterFormula>AND(OR({!$Record.Approval_Completed__c}, ISPICKVAL({!$Record.Status__c}, &quot;Approved&quot;)), NOT(ISPICKVAL(PRIORVALUE({!$Record.Status__c}), &quot;Shipped&quot;)), NOT(ISPICKVAL(PRIORVALUE({!$Record.Status__c}), &quot;Cancelled&quot;)), OR(AND(ISCHANGED({!$Record.Status__c}), ISPICKVAL({!$Record.Status__c}, &quot;Draft&quot;)), ISCHANGED({!$Record.Discount_Percent__c}), ISCHANGED({!$Record.Total_Amount__c})))</filterFormula>
         <object>Order__c</object>
         <recordTriggerType>Update</recordTriggerType>
         <triggerType>RecordBeforeSave</triggerType>
