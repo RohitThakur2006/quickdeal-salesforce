@@ -1,6 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
+    <decisions>
+        <name>Check_Order_Status</name>
+        <label>Check Order Status</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Enter_Cancellation_Reason</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Can Cancel</defaultConnectorLabel>
+        <rules>
+            <name>Cannot_Cancel_Status</name>
+            <conditionLogic>or</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Order.Status__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Shipped</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Order.Status__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Cancelled</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Cannot_Cancel_Screen</targetReference>
+            </connector>
+            <label>Shipped or Cancelled</label>
+        </rules>
+    </decisions>
     <environments>Default</environments>
     <interviewLabel>Cancel Order {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Cancel Order</label>
@@ -30,7 +62,7 @@
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Enter_Cancellation_Reason</targetReference>
+            <targetReference>Check_Order_Status</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -52,6 +84,9 @@
         <connector>
             <targetReference>Cancellation_Confirmation</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>Cancel_Error_Screen</targetReference>
+        </faultConnector>
         <filterLogic>and</filterLogic>
         <filters>
             <field>Id</field>
@@ -75,6 +110,22 @@
         <object>Order__c</object>
     </recordUpdates>
     <screens>
+        <name>Cancel_Error_Screen</name>
+        <label>Cancel Order Error</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Cancel_Error_Message</name>
+            <fieldText>&lt;p&gt;Unable to cancel order {!Get_Order.Name}. Please contact your administrator.&lt;/p&gt;&lt;p&gt;Details: {!$Flow.FaultMessage}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
         <name>Cancellation_Confirmation</name>
         <label>Cancellation Confirmation</label>
         <locationX>0</locationX>
@@ -85,6 +136,22 @@
         <fields>
             <name>Cancellation_Confirmation_Message</name>
             <fieldText>&lt;p&gt;Order {!Get_Order.Name} has been cancelled.&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Cannot_Cancel_Screen</name>
+        <label>Cannot Cancel Order</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Cannot_Cancel_Message</name>
+            <fieldText>&lt;p&gt;Order {!Get_Order.Name} has status &lt;b&gt;{!Get_Order.Status__c}&lt;/b&gt; and cannot be cancelled. Only Draft, Submitted, or Approved orders can be cancelled.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
         </fields>
         <showFooter>true</showFooter>

@@ -114,7 +114,8 @@ private class OrderTriggerTest {
             Account__c = acc.Id,
             Order_Date__c = Date.today(),
             Status__c = 'Draft',
-            Discount_Percent__c = 0
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
         );
         insert ord;
 
@@ -312,14 +313,16 @@ private class OrderTriggerTest {
             Account__c = acc.Id,
             Order_Date__c = Date.today(),
             Status__c = 'Draft',
-            Discount_Percent__c = 0
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
         );
         Order__c ordB = new Order__c(
             Order_Ref__c = 'TEST-COMP-B',
             Account__c = acc.Id,
             Order_Date__c = Date.today(),
             Status__c = 'Draft',
-            Discount_Percent__c = 0
+            Discount_Percent__c = 0,
+            Approval_Completed__c = true
         );
         insert new List<Order__c>{ ordA, ordB };
 
@@ -446,37 +449,122 @@ private class OrderTriggerTest {
 
         Test.startTest();
         emptyOrder.Status__c = 'Shipped';
-        update emptyOrder;
+        Database.SaveResult emptyResult = Database.update(emptyOrder, false);
+
+        // Cover handler's defensive 0-item guards directly (DML is blocked by Cannot_Ship_Empty_Order VR)
+        OrderTriggerHandler.handleShipped(
+            new List<Order__c>{ new Order__c(Id = emptyOrder.Id, Status__c = 'Shipped') },
+            null
+        );
+        OrderTriggerHandler.handleShipped(
+            new List<Order__c>{
+                new Order__c(Id = emptyOrder.Id, Status__c = 'Shipped'),
+                new Order__c(Id = zeroStockOrder.Id, Status__c = 'Shipped')
+            },
+            null
+        );
 
         sampleOrder.Status__c = 'Shipped';
         update sampleOrder;
         sampleOrder.Bulk_Notes__c = 'Already shipped note';
         update sampleOrder;
 
-        Order__c secondEmpty = new Order__c(
-            Order_Ref__c = 'TEST-EMPTY-002',
+        zeroStockOrder.Status__c = 'Shipped';
+        Database.SaveResult zeroResult = Database.update(zeroStockOrder, false);
+        Test.stopTest();
+
+        Assert.isFalse(emptyResult.isSuccess(), '0-item shipped order must be blocked by Cannot_Ship_Empty_Order');
+        Assert.isTrue(
+            !emptyResult.getErrors().isEmpty() &&
+            emptyResult.getErrors()[0].getMessage().contains('Cannot ship an order with no order items.'),
+            'Expected Cannot_Ship_Empty_Order message, got: ' +
+            (emptyResult.getErrors().isEmpty() ? 'no errors' : emptyResult.getErrors()[0].getMessage())
+        );
+        Assert.isFalse(zeroResult.isSuccess(), 'Null/zero-stock order should fail');
+        Assert.isTrue(
+            zeroResult.getErrors()[0].getMessage().contains(
+                'Insufficient stock for Zero Stock Cable. Available: 0, Requested: 1'
+            ),
+            'Null Stock_Qty__c should format as Available: 0'
+        );
+    }
+
+    @isTest
+    static void validationGuards_accountHighValueAndDuplicateItem() {
+        Account acc = getTestAccount();
+        Map<String, Product__c> productsByCode = getProductsByCode();
+        Product__c laptop = productsByCode.get(PROD_LAPTOP_CODE);
+        Product__c keyboard = productsByCode.get(PROD_KEYBOARD_CODE);
+
+        Order__c noAccountOrder = new Order__c(
+            Order_Ref__c = 'TEST-NO-ACC',
+            Order_Date__c = Date.today(),
+            Status__c = 'Draft',
+            Discount_Percent__c = 0
+        );
+
+        Order__c highValueUnapproved = new Order__c(
+            Order_Ref__c = 'TEST-HV-GUARD',
             Account__c = acc.Id,
             Order_Date__c = Date.today(),
             Status__c = 'Draft',
             Discount_Percent__c = 0
         );
-        insert secondEmpty;
-        secondEmpty.Status__c = 'Shipped';
-        zeroStockOrder.Status__c = 'Shipped';
-        Database.SaveResult[] mixedResults = Database.update(
-            new List<Order__c>{ secondEmpty, zeroStockOrder },
-            false
+        insert highValueUnapproved;
+        insert new Order_Item__c(
+            Order__c = highValueUnapproved.Id,
+            Product__c = laptop.Id,
+            Quantity__c = 2,
+            Unit_Price__c = 65000
         );
+
+        Order__c sampleOrder = [
+            SELECT Id
+            FROM Order__c
+            WHERE Order_Ref__c = 'TEST-SAMPLE-001'
+            LIMIT 1
+        ];
+        Order_Item__c dupItem = new Order_Item__c(
+            Order__c = sampleOrder.Id,
+            Product__c = keyboard.Id,
+            Quantity__c = 1,
+            Unit_Price__c = 3500
+        );
+
+        Test.startTest();
+        Database.SaveResult noAccRes = Database.insert(noAccountOrder, false);
+
+        highValueUnapproved.Status__c = 'Approved';
+        Database.SaveResult hvApproveRes = Database.update(highValueUnapproved, false);
+
+        highValueUnapproved.Status__c = 'Shipped';
+        Database.SaveResult hvShipRes = Database.update(highValueUnapproved, false);
+
+        Database.SaveResult dupItemRes = Database.insert(dupItem, false);
         Test.stopTest();
 
-        Assert.isTrue(mixedResults[0].isSuccess(), '0-item shipped order should save cleanly');
-        Assert.isFalse(mixedResults[1].isSuccess(), 'Null/zero-stock order should fail');
+        Assert.isFalse(noAccRes.isSuccess(), 'Order without Account__c must be blocked by Account_Required');
         Assert.isTrue(
-            mixedResults[1].getErrors()[0].getMessage().contains(
-                'Insufficient stock for Zero Stock Cable. Available: 0, Requested: 1'
-            ),
-            'Null Stock_Qty__c should format as Available: 0'
+            !noAccRes.getErrors().isEmpty() &&
+            noAccRes.getErrors()[0].getMessage().contains('Account is required on an Order.'),
+            'Expected Account_Required error message'
         );
+
+        Assert.isFalse(hvApproveRes.isSuccess(), 'Manual Approved transition on unapproved High Value order must fail');
+        Assert.isTrue(
+            !hvApproveRes.getErrors().isEmpty() &&
+            hvApproveRes.getErrors()[0].getMessage().contains('must complete approval'),
+            'Expected High_Value_Requires_Approval message on Approved'
+        );
+
+        Assert.isFalse(hvShipRes.isSuccess(), 'Manual Shipped transition on unapproved High Value order must fail');
+        Assert.isTrue(
+            !hvShipRes.getErrors().isEmpty() &&
+            hvShipRes.getErrors()[0].getMessage().contains('must complete approval'),
+            'Expected High_Value_Requires_Approval message on Shipped'
+        );
+
+        Assert.isFalse(dupItemRes.isSuccess(), 'Duplicate product on same order must be blocked by unique Order_Product_Key__c');
     }
 
     private static Account getTestAccount() {

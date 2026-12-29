@@ -41,11 +41,15 @@
     </entryCriteria>
     <finalApprovalActions>
         <action>
+            <name>Set_Approval_Completed</name>
+            <type>FieldUpdate</type>
+        </action>
+        <action>
             <name>Set_Status_Approved</name>
             <type>FieldUpdate</type>
         </action>
     </finalApprovalActions>
-    <finalApprovalRecordLock>true</finalApprovalRecordLock>
+    <finalApprovalRecordLock>false</finalApprovalRecordLock>
     <finalRejectionActions>
         <action>
             <name>Set_Status_Draft</name>

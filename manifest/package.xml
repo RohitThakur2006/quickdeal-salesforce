@@ -34,6 +34,7 @@
         <members>Create_Follow_up_Task</members>
         <members>Order_Submitted_Follow_up</members>
         <members>Cancel_Order</members>
+        <members>Order_Item_Set_Unique_Key</members>
         <name>Flow</name>
     </types>
     <types>
@@ -52,6 +53,7 @@
     </types>
     <types>
         <members>Sales_Team_Muted</members>
+        <members>Sales_Manager_Muted</members>
         <name>MutingPermissionSet</name>
     </types>
     <types>

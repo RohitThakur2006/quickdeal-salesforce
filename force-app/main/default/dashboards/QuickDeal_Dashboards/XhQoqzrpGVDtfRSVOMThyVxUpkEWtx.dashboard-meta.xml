@@ -19,7 +19,7 @@
                 </chartSummary>
                 <componentType>Metric</componentType>
                 <decimalPrecision>-1</decimalPrecision>
-                <displayUnits>Auto</displayUnits>
+                <displayUnits>Integer</displayUnits>
                 <groupingSortProperties/>
                 <header>Non-Cancelled Orders by Account</header>
                 <indicatorBreakpoint1>33.0</indicatorBreakpoint1>
@@ -42,7 +42,7 @@
                 <chartSummary>
                     <aggregate>Sum</aggregate>
                     <axisBinding>y</axisBinding>
-                    <column>Order__c.Total_Amount__c</column>
+                    <column>Order__c.Net_Amount__c</column>
                 </chartSummary>
                 <componentType>Donut</componentType>
                 <decimalPrecision>-1</decimalPrecision>
